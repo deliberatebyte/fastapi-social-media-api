@@ -2,11 +2,16 @@ import os
 import psycopg
 from psycopg.rows import dict_row
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, status, Response
+from fastapi import FastAPI, HTTPException, status, Response, Depends
 from pydantic import BaseModel
 from typing import Optional
 from random import randrange
 import time
+from sqlalchemy.orm import Session
+from . import models
+from .database import engine, get_db
+
+models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
 
@@ -45,23 +50,28 @@ def root():
 
 
 @app.get("/posts")
-def get_posts():
-    cur.execute("""SELECT * FROM posts """)
-    posts = cur.fetchall()
+def get_posts(db: Session = Depends(get_db)):
+    # cur.execute("""SELECT * FROM posts """)
+    # posts = cur.fetchall()
+    posts = db.query(models.Post).all()
     return {"data": posts}
 
 
 @app.get("/posts/latest")
-def latest_posts():
-    cur.execute("""SELECT * FROM posts ORDER BY created_at DESC LIMIT 1""")
-    latest_post = cur.fetchone()
+def latest_posts(db: Session = Depends(get_db)):
+    # cur.execute("""SELECT * FROM posts ORDER BY created_at DESC LIMIT 1""")
+    # latest_post = cur.fetchone()
+
+    latest_post = db.query(models.Post).order_by(models.Post.created_at.desc()).first()
     return latest_post
 
 
 @app.get("/posts/{id}")
-def get_post(id: int):
-    cur.execute("""SELECT * FROM posts WHERE id = (%s) """, (id,))
-    post = cur.fetchone()
+def get_post(id: int, db: Session = Depends(get_db)):
+    # cur.execute("""SELECT * FROM posts WHERE id = (%s) """, (id,))
+    # post = cur.fetchone()
+    post = db.query(models.Post).filter(models.Post.id == id).first()
+
     if not post:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -74,16 +84,25 @@ def get_post(id: int):
 
 
 @app.post("/posts", status_code=status.HTTP_201_CREATED)
-def create_posts(post: Post):
+def create_posts(post: Post, db: Session = Depends(get_db)):
     try:
-        query = "INSERT INTO posts (title, content, published) VALUES (%s,%s,%s) RETURNING *"
-        cur.execute(query, (post.title, post.content, post.published))
-        new_post = cur.fetchone()
-        conn.commit()
+        # query = "INSERT INTO posts (title, content, published) VALUES (%s,%s,%s) RETURNING *"
+        # cur.execute(query, (post.title, post.content, post.published))
+        # new_post = cur.fetchone()
+        # conn.commit()
+        # print(post.model_dump())
+
+        new_post = models.Post(
+            **post.model_dump(),
+        )
+        db.add(new_post)
+        db.commit()
+        db.refresh(new_post)
+
         return {"data": new_post}
 
     except psycopg.Error:
-        conn.rollback()
+        db.rollback()
         raise
 
     # Never use f-strings or string concatenation to insert user input into SQL.
@@ -98,38 +117,51 @@ def create_posts(post: Post):
 
 
 @app.put("/posts/{id}")
-def update_post(post: Post, id: int):
-    cur.execute(
-        """UPDATE posts SET title = %s, content = %s, published = %s WHERE id = %s RETURNING * """,
-        (
-            post.title,
-            post.content,
-            post.published,
-            id,
-        ),
-    )
-    updated_post = cur.fetchone()
-    conn.commit()
+def update_post(post: Post, id: int, db: Session = Depends(get_db)):
+    # cur.execute(
+    #     """UPDATE posts SET title = %s, content = %s, published = %s WHERE id = %s RETURNING * """,
+    #     (
+    #         post.title,
+    #         post.content,
+    #         post.published,
+    #         id,
+    #     ),
+    # )
+    # updated_post = cur.fetchone()
+    # conn.commit()
 
-    if updated_post == None:
+    updated_query = db.query(models.Post).filter(models.Post.id == id)
+
+    if updated_query.first() == None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"post with id: {id} does not exist",
         )
 
-    return {"data": updated_post}
+    updated_query.update(
+        {getattr(models.Post, key): value for key, value in post.model_dump().items()},
+        synchronize_session=False,
+    )
+    db.commit()
+
+    return {"data": updated_query.first()}
 
 
 @app.delete("/posts/{id}")
-def delete_post(id: int):
-    cur.execute("""DELETE FROM posts WHERE id = %s RETURNING *""", (id,))
-    deleted_post = cur.fetchone()
-    conn.commit()
+def delete_post(id: int, db: Session = Depends(get_db)):
+    # cur.execute("""DELETE FROM posts WHERE id = %s RETURNING *""", (id,))
+    # deleted_post = cur.fetchone()
+    # conn.commit()
+
+    deleted_post = db.query(models.Post).filter(models.Post.id == id).first()
 
     if deleted_post == None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"post with id: {id} does not exist",
         )
+
+    db.delete(deleted_post)
+    db.commit()
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)

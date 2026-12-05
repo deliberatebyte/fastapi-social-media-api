@@ -10,6 +10,7 @@ load_dotenv()
 DB_USER = os.getenv("DB_USER")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
 DB_HOST = os.getenv("DB_HOST")
+DB_NAME = os.getenv("DB_NAME")
 
 if not DB_USER:
     raise RuntimeError("Missing DB_USER in .env")
@@ -21,7 +22,7 @@ if not DB_HOST:
     raise RuntimeError("Missing DB_HOST in .env")
 
 SQLALCHEMY_DATABASE_URL = (
-    f"postgresql://{DB_USER}:{quote_plus(DB_PASSWORD)}@{DB_HOST}/fastapi"
+    f"postgresql://{DB_USER}:{quote_plus(DB_PASSWORD)}@{DB_HOST}/{DB_NAME}"
 )
 
 engine = create_engine(SQLALCHEMY_DATABASE_URL)
