@@ -2,6 +2,8 @@ from typing import Optional
 from pydantic import BaseModel, EmailStr
 from datetime import datetime
 
+# ------------- Posts -------------------
+
 
 class PostBase(BaseModel):
     title: str
@@ -26,6 +28,9 @@ class Post(PostBase):
         from_attributes = True
 
 
+# ------------- Users -------------------
+
+
 class UserCreate(BaseModel):
     email: EmailStr
     password: str
@@ -38,3 +43,20 @@ class UserOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+
+# ------------- Tokens -------------------
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+
+
+class TokenData(BaseModel):
+    id: Optional[str] = None
