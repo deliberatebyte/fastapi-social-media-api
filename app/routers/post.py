@@ -14,7 +14,7 @@ router = APIRouter(
 @router.get("/", response_model=List[schemas.Post])
 def get_posts(
     db: Session = Depends(get_db),
-    get_current_user: int = Depends(oauth2.get_current_user),
+    current_user: int = Depends(oauth2.get_current_user),
 ):
     # cur.execute("""SELECT * FROM posts """)
     # posts = cur.fetchall()
@@ -25,7 +25,7 @@ def get_posts(
 @router.get("/latest", response_model=schemas.Post)
 def latest_posts(
     db: Session = Depends(get_db),
-    get_current_user: int = Depends(oauth2.get_current_user),
+    current_user: int = Depends(oauth2.get_current_user),
 ):
     # cur.execute("""SELECT * FROM posts ORDER BY created_at DESC LIMIT 1""")
     # latest_post = cur.fetchone()
@@ -38,7 +38,7 @@ def latest_posts(
 def get_post(
     id: int,
     db: Session = Depends(get_db),
-    get_current_user: int = Depends(oauth2.get_current_user),
+    current_user: int = Depends(oauth2.get_current_user),
 ):
     # cur.execute("""SELECT * FROM posts WHERE id = (%s) """, (id,))
     # post = cur.fetchone()
@@ -59,7 +59,7 @@ def get_post(
 def create_posts(
     post: schemas.PostCreate,
     db: Session = Depends(get_db),
-    get_current_user: int = Depends(oauth2.get_current_user),
+    current_user: int = Depends(oauth2.get_current_user),
 ):
     try:
         # query = "INSERT INTO posts (title, content, published) VALUES (%s,%s,%s) RETURNING *"
@@ -97,7 +97,7 @@ def update_post(
     post: schemas.PostUpdate,
     id: int,
     db: Session = Depends(get_db),
-    get_current_user: int = Depends(oauth2.get_current_user),
+    current_user: int = Depends(oauth2.get_current_user),
 ):
     # cur.execute(
     #     """UPDATE posts SET title = %s, content = %s, published = %s WHERE id = %s RETURNING * """,
@@ -132,7 +132,7 @@ def update_post(
 def delete_post(
     id: int,
     db: Session = Depends(get_db),
-    get_current_user: int = Depends(oauth2.get_current_user),
+    current_user: int = Depends(oauth2.get_current_user),
 ):
     # cur.execute("""DELETE FROM posts WHERE id = %s RETURNING *""", (id,))
     # deleted_post = cur.fetchone()
