@@ -23,6 +23,7 @@ class PostUpdate(PostBase):
 class Post(PostBase):
     id: int
     created_at: datetime
+    user_id: int
 
     class Config:
         from_attributes = True
@@ -59,4 +60,4 @@ class Token(BaseModel):
 
 
 class TokenData(BaseModel):
-    id: Optional[str] = None
+    id: Optional[int] = None
